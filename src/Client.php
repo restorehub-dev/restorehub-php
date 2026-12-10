@@ -141,7 +141,11 @@ final class Client
                 $response = $this->http->sendRequest($request);
             } catch (ClientExceptionInterface $e) {
                 // writes are not idempotent: a lost response may still have been applied
-                throw new TransportException($e->getMessage(), 0, $e);
+                if (!$this->isSafe($method) || $attempt >= $this->maxRetries) {
+                    throw new TransportException($e->getMessage(), 0, $e);
+                }
+                ($this->sleep)($this->backoff($attempt));
+                continue;
             }
 
             $delay = $this->retryDelay($method, $response, $attempt);
@@ -216,12 +220,17 @@ final class Client
 
             return $this->backoff($attempt);
         }
-        // 5xx on POST may already have been applied, so only idempotent methods retry
-        if ($status >= 500 && $method !== 'POST') {
+        // a 5xx write may already have been applied, so only reads retry
+        if ($status >= 500 && $this->isSafe($method)) {
             return $this->backoff($attempt);
         }
 
         return null;
+    }
+
+    private function isSafe(string $method): bool
+    {
+        return in_array($method, ['GET', 'HEAD'], true);
     }
 
     private function backoff(int $attempt): float

@@ -48,8 +48,9 @@ foreach ($client->paginate(fn (array $q) => $client->members->listPulls($serverI
 
 ### Errors and retries
 
-`429` responses are retried, honoring `Retry-After` (up to `maxRetryAfter` seconds). `5xx` responses are
-retried with exponential backoff, except on `POST` (writes are not idempotent; re-fetch state instead).
+`429` responses are retried on any method, honoring `Retry-After` (up to `maxRetryAfter` seconds). `5xx`
+responses and network errors are retried with exponential backoff only for `GET` and `HEAD`; writes
+(`POST`, `PUT`, `PATCH`, `DELETE`) are not idempotent, so re-fetch state instead.
 Plan gates are never retried.
 
 | Status | Exception |

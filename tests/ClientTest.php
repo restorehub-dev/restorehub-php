@@ -106,6 +106,51 @@ final class ClientTest extends TestCase
         }
     }
 
+    public function testDoesNotRetryPut503(): void
+    {
+        $http = new FakeHttp([FakeHttp::json(503, ['error' => 'down'])]);
+        try {
+            $http->client()->servers->update('s', ['name' => 'x']);
+            self::fail('expected exception');
+        } catch (ServerException) {
+        }
+        self::assertCount(1, $http->requests);
+        self::assertSame([], $http->sleeps);
+    }
+
+    public function testRetriesGet503(): void
+    {
+        $http = new FakeHttp([FakeHttp::json(503, ['error' => 'down']), FakeHttp::json(200, ['ok' => true])]);
+        self::assertSame(['ok' => true], $http->client()->servers->get('s'));
+        self::assertCount(2, $http->requests);
+    }
+
+    public function testRetriesPost429(): void
+    {
+        $http = new FakeHttp([
+            FakeHttp::json(429, ['error' => 'slow', 'code' => 'RATE_LIMITED'], ['Retry-After' => '1']),
+            FakeHttp::json(201, ['ok' => true]),
+        ]);
+        self::assertSame(['ok' => true], $http->client()->servers->create(['guildId' => '1']));
+        self::assertSame([1.0], $http->sleeps);
+    }
+
+    public function testRetriesGetNetworkErrorButNotWrite(): void
+    {
+        $err = fn () => new class ('reset') extends \RuntimeException implements NetworkExceptionInterface {
+            public function getRequest(): \Psr\Http\Message\RequestInterface
+            {
+                return new Request('GET', '/');
+            }
+        };
+        $http = new FakeHttp([$err(), FakeHttp::json(200, ['ok' => true])]);
+        self::assertSame(['ok' => true], $http->client()->servers->list());
+
+        $http = new FakeHttp([$err()]);
+        $this->expectException(TransportException::class);
+        $http->client()->servers->delete('s');
+    }
+
     public function testPlanGateIsNotRetried(): void
     {
         $body = ['error' => 'Server limit reached (1/1).', 'code' => 'MAX_SERVERS_REACHED', 'limit' => ['name' => 'maxServers', 'value' => 1, 'current' => 1],
@@ -182,7 +227,7 @@ final class ClientTest extends TestCase
             }
         };
         $this->expectException(TransportException::class);
-        (new FakeHttp([$err]))->client()->servers->list();
+        (new FakeHttp([$err]))->client()->servers->create(["guildId" => "1"]);
     }
 
     public function testPaginateFollowsNextCursor(): void
