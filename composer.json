@@ -1,0 +1,42 @@
+{
+    "name": "restorehub/restorehub-php",
+    "description": "Official PHP SDK for the Restore Hub API (Discord verification, backups and member restore).",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["restorehub", "discord", "sdk", "api", "backup", "verification"],
+    "homepage": "https://restorehub.net",
+    "authors": [{ "name": "Restore Hub", "email": "support@restorehub.net" }],
+    "require": {
+        "php": ">=8.1",
+        "ext-json": "*",
+        "guzzlehttp/guzzle": "^7.8",
+        "php-http/discovery": "^1.19",
+        "psr/http-client": "^1.0",
+        "psr/http-factory": "^1.0"
+    },
+    "require-dev": {
+        "illuminate/config": "^10.0 || ^11.0 || ^12.0",
+        "illuminate/http": "^10.0 || ^11.0 || ^12.0",
+        "illuminate/support": "^10.0 || ^11.0 || ^12.0",
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^10.5 || ^11.0 || ^12.0"
+    },
+    "suggest": {
+        "illuminate/support": "For the Laravel service provider and webhook middleware"
+    },
+    "autoload": { "psr-4": { "RestoreHub\\": "src/" } },
+    "autoload-dev": { "psr-4": { "RestoreHub\\Tests\\": "tests/" } },
+    "scripts": {
+        "generate": "php bin/generate.php",
+        "test": "phpunit",
+        "analyse": "phpstan analyse"
+    },
+    "extra": {
+        "laravel": { "providers": ["RestoreHub\\Laravel\\RestoreHubServiceProvider"] }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": { "php-http/discovery": true }
+    },
+    "minimum-stability": "stable"
+}
